@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "ementaris-engine/1.0",
+  "name": "Radar Curricular — Administração, Gestão & ESG",
+  "description": "Monitora estudos empíricos e dados abertos sobre produtividade com IA, governança corporativa, finanças públicas e sustentabilidade (IFRS S1/S2) para cursos de Administração.",
+  "areaSlug": "administracao",
+  "sourceSlugs": ["scielo", "openalex", "crossref", "dados-gov-br"],
+  "promptVersion": "v1.0.0",
+  "modelName": "editorial-engine-v2",
+  "promptTemplate": "Produza uma Unidade de Estudo complementar para Administração separando rigorosamente Fatos Verificados, Interpretações, Incertezas e Atividade Prática (estudo de caso organizacional).",
+  "mracWeights": {
+    "relevanciaFormativa": 25,
+    "qualidadeEvidencia": 25,
+    "impactoPotencial": 20,
+    "complementacaoCurricular": 15,
+    "potencialPedagogico": 10,
+    "atualidade": 5
+  },
+  "rules": {
+    "cadence": "WEEKLY",
+    "requirePersistentId": true,
+    "openAccessOnly": true,
+    "languages": ["pt", "en", "es"],
+    "windowDays": 14,
+    "includeKeywords": ["governança", "produtividade", "ESG", "gestão pública", "IA generativa"]
+  }
+}

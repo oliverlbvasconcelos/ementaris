@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "ementaris-engine/1.0",
+  "name": "Radar Normativo — Direito Digital, Constitucional & LGPD",
+  "description": "Monitora legislação brasileira, doutrina revisada por pares e teses acadêmicas sobre responsabilidade civil algorítmica, proteção de dados pessoais (LGPD) e direitos fundamentais digitais.",
+  "areaSlug": "direito",
+  "sourceSlugs": ["lexml", "scielo", "bdtd-ibict", "oasisbr"],
+  "promptVersion": "v1.0.0",
+  "modelName": "editorial-engine-v2",
+  "promptTemplate": "Produza uma Unidade de Estudo complementar para Direito distinguindo norma vigente, doutrina consolidada, controvérsias jurisprudenciais e proposta de parecer jurídico fundamentado.",
+  "mracWeights": {
+    "relevanciaFormativa": 25,
+    "qualidadeEvidencia": 25,
+    "impactoPotencial": 20,
+    "complementacaoCurricular": 15,
+    "potencialPedagogico": 10,
+    "atualidade": 5
+  },
+  "rules": {
+    "cadence": "WEEKLY",
+    "requirePersistentId": true,
+    "openAccessOnly": true,
+    "languages": ["pt", "es"],
+    "windowDays": 30,
+    "includeKeywords": ["LGPD", "inteligência artificial", "responsabilidade civil", "direitos fundamentais", "regulação"]
+  }
+}

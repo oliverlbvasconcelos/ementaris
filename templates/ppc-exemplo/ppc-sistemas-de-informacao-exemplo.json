@@ -1,0 +1,40 @@
+{
+  "schemaVersion": "ementaris-ppc-example/1.0",
+  "institution": {
+    "name": "Universidade Federal do Ceará (Exemplo Demonstrativo)",
+    "acronym": "UFC",
+    "uf": "CE"
+  },
+  "program": {
+    "code": "SI-DEMO-2026",
+    "name": "Sistemas de Informação",
+    "degreeLevel": "Bacharelado",
+    "areaSlug": "tecnologia-da-informacao",
+    "curriculumVersion": "PPC 2023.1 (Modelo de Referência)"
+  },
+  "components": [
+    {
+      "code": "QXD0012",
+      "name": "Engenharia de Software",
+      "semester": 4,
+      "workloadHours": 64,
+      "syllabus": "Processos de desenvolvimento de software, engenharia de requisitos, modelagem arquitetural, testes automatizados, garantia de qualidade, segurança em aplicações web e manutenção evolutiva.",
+      "objectives": [
+        "Especificar e validar requisitos funcionais e não funcionais com rastreabilidade.",
+        "Aplicar práticas de revisão de código, testes automatizados e segurança desde a concepção.",
+        "Avaliar criticamente impactos de ferramentas de IA generativa na engenharia de software."
+      ]
+    },
+    {
+      "code": "QXD0045",
+      "name": "Tópicos Especiais em Inteligência Artificial e Governança",
+      "semester": 7,
+      "workloadHours": 64,
+      "syllabus": "Fundamentos de sistemas baseados em grandes modelos de linguagem, geração aumentada por recuperação (RAG), verificação de fontes, avaliação de vieses, segurança contra prompt injection e conformidade com a LGPD.",
+      "objectives": [
+        "Projetar pipelines auditáveis com separação entre fatos verificados e interpretações.",
+        "Mitigar riscos adversariais e alucinações em aplicações educacionais e corporativas."
+      ]
+    }
+  ]
+}

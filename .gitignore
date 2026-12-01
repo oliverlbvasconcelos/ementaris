@@ -1,0 +1,49 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Builds & Dist
+dist/
+build/
+.turbo/
+*.tsbuildinfo
+
+# Environment & Secrets (never commit real credentials)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.dump
+*.bak
+.worktrees/
+
+# Logs & Runtime
+logs/
+*.log
+npm-debug.log*
+coverage/
+.nyc_output/
+
+# Prisma
+apps/api/prisma/*.db
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Playwright & Test artifacts
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Local storage uploads & caches
+uploads/
+storage/
+.cache/
+.vercel

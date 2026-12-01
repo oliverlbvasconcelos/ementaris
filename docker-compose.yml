@@ -1,0 +1,119 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: ementaris-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ementaris}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ementaris_dev_password_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-ementaris}
+    ports:
+      - '${POSTGRES_PORT:-5433}:5432'
+    volumes:
+      - ementaris_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-ementaris} -d ${POSTGRES_DB:-ementaris}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: ementaris-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      INSTANCE_MODE: ${INSTANCE_MODE:-self-hosted}
+      DEPLOYMENT_MODE: ${DEPLOYMENT_MODE:-self-hosted}
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:8080}
+      HUB_CENTRAL_API_URL: ${HUB_CENTRAL_API_URL:-https://p7shbjmwkuwnmxwnwo8rlc4l.187.41.100.7.sslip.io}
+      HUB_FEDERATION_READ_ENABLED: ${HUB_FEDERATION_READ_ENABLED:-true}
+      HUB_FEDERATION_PUBLISH_PUBLIC_UNITS: ${HUB_FEDERATION_PUBLISH_PUBLIC_UNITS:-true}
+      APP_VERSION: ${APP_VERSION:-0.1.0}
+      API_PORT: 3001
+      API_PREFIX: ${API_PREFIX:-api/v1}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8080,http://localhost:5173}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      COOKIE_SAMESITE: ${COOKIE_SAMESITE:-lax}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
+      SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-168}
+      ENABLE_SWAGGER: ${ENABLE_SWAGGER:-false}
+      ENABLE_DEMO_MODE: ${ENABLE_DEMO_MODE:-true}
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-ementaris}:${POSTGRES_PASSWORD:-ementaris_dev_password_change_me}@postgres:5432/${POSTGRES_DB:-ementaris}?schema=public
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
+      LOCAL_STORAGE_DIR: ${LOCAL_STORAGE_DIR:-/app/storage}
+      MAX_DOCUMENT_BYTES: ${MAX_DOCUMENT_BYTES:-10485760}
+      AI_API_URL: ${AI_API_URL:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-15000}
+      TRANSLATION_API_URL: ${TRANSLATION_API_URL:-}
+      TRANSLATION_API_KEY: ${TRANSLATION_API_KEY:-}
+      TRANSLATION_TIMEOUT_MS: ${TRANSLATION_TIMEOUT_MS:-12000}
+      SOURCES_RATE_LIMIT_PER_MIN: ${SOURCES_RATE_LIMIT_PER_MIN:-30}
+      CONNECTOR_TIMEOUT_MS: ${CONNECTOR_TIMEOUT_MS:-12000}
+      APP_WEB_URL: ${APP_WEB_URL:-http://localhost:8080}
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:-}
+      MAIL_DRIVER: ${MAIL_DRIVER:-console}
+      MAIL_LOCK_ENV: ${MAIL_LOCK_ENV:-false}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Plataforma Ementaris}
+      MAIL_FROM_EMAIL: ${MAIL_FROM_EMAIL:-noreply@ementaris.local}
+      MAIL_REPLY_TO: ${MAIL_REPLY_TO:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      INSTANCE_ADMIN_EMAILS: ${INSTANCE_ADMIN_EMAILS:-}
+      SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL:-}
+      SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:-}
+      SUPERADMIN_NAME: ${SUPERADMIN_NAME:-Admin Ementaris}
+      SUPERADMIN_SYNC_PASSWORD: ${SUPERADMIN_SYNC_PASSWORD:-false}
+    volumes:
+      - ementaris_storage:/app/storage
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'node -e "fetch(\"http://127.0.0.1:3001/api/v1/health\").then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    ports:
+      - '${API_PORT:-3001}:3001'
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3001/api/v1}
+        VITE_DEPLOYMENT_MODE: ${VITE_DEPLOYMENT_MODE:-self-hosted}
+    container_name: ementaris-web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://localhost:80/ || exit 1']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    ports:
+      - '${WEB_PORT:-8080}:80'
+
+volumes:
+  ementaris_pgdata:
+  ementaris_storage:

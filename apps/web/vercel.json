@@ -1,0 +1,11 @@
+{
+  "installCommand": "cd ../.. && npm install",
+  "buildCommand": "cd ../.. && npm run build --workspace=@ementaris/types && npm run build --workspace=@ementaris/i18n && npm run build --workspace=@ementaris/ui && npm run build --workspace=@ementaris/web",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

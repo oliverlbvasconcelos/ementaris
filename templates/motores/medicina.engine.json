@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "ementaris-engine/1.0",
+  "name": "Radar Clínico — Medicina Baseada em Evidências & Saúde Coletiva",
+  "description": "Coleta revisões sistemáticas, ensaios clínicos e estudos epidemiológicos em acesso aberto sobre saúde pública, bioética e apoio à decisão clínica.",
+  "areaSlug": "medicina",
+  "sourceSlugs": ["pubmed", "scielo", "openalex", "doaj"],
+  "promptVersion": "v1.0.0",
+  "modelName": "editorial-engine-v2",
+  "promptTemplate": "Produza uma Unidade de Estudo complementar para Medicina Baseada em Evidências destacando desenho metodológico, limitações amostrais e atividade crítica de leitura de artigo.",
+  "mracWeights": {
+    "relevanciaFormativa": 25,
+    "qualidadeEvidencia": 25,
+    "impactoPotencial": 20,
+    "complementacaoCurricular": 15,
+    "potencialPedagogico": 10,
+    "atualidade": 5
+  },
+  "rules": {
+    "cadence": "WEEKLY",
+    "requirePersistentId": true,
+    "openAccessOnly": true,
+    "languages": ["pt", "en"],
+    "windowDays": 14,
+    "includeKeywords": ["systematic review", "saúde coletiva", "bioética", "clinical guidelines", "epidemiologia"]
+  }
+}

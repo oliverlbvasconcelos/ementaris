@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "ementaris-engine/1.0",
+  "name": "Observatório Editorial — Jornalismo, Checagem & Dados Abertos",
+  "description": "Acompanha pesquisas científicas e bases públicas sobre jornalismo de dados, checagem de fatos, desinformação algorítmica, ética jornalística e transparência pública.",
+  "areaSlug": "jornalismo",
+  "sourceSlugs": ["scielo", "openalex", "doaj", "dados-gov-br"],
+  "promptVersion": "v1.0.0",
+  "modelName": "editorial-engine-v2",
+  "promptTemplate": "Produza uma Unidade de Estudo complementar para Jornalismo com rigor documental, separando Fatos Verificados, Interpretações, Incertezas e Atividade Prática de checagem e apuração.",
+  "mracWeights": {
+    "relevanciaFormativa": 25,
+    "qualidadeEvidencia": 25,
+    "impactoPotencial": 20,
+    "complementacaoCurricular": 15,
+    "potencialPedagogico": 10,
+    "atualidade": 5
+  },
+  "rules": {
+    "cadence": "WEEKLY",
+    "requirePersistentId": true,
+    "openAccessOnly": true,
+    "languages": ["pt", "en", "es"],
+    "windowDays": 14,
+    "includeKeywords": ["jornalismo de dados", "fact-checking", "desinformação", "ética", "comunicação pública"]
+  }
+}

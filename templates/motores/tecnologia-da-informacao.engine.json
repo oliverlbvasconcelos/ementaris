@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "ementaris-engine/1.0",
+  "name": "Radar Científico — Tecnologia da Informação & Engenharia de Software",
+  "description": "Monitora artigos revisados por pares e preprints de alto impacto em Engenharia de Software, agentes autônomos, segurança de aplicações, RAG verificável e sistemas distribuídos.",
+  "areaSlug": "tecnologia-da-informacao",
+  "sourceSlugs": ["openalex", "arxiv", "crossref", "doaj"],
+  "promptVersion": "v1.0.0",
+  "modelName": "editorial-engine-v2",
+  "promptTemplate": "Produza uma Unidade de Estudo complementar para Ciência da Computação e Sistemas de Informação separando Fatos Verificados, Interpretações, Incertezas e Atividade Prática de auditoria técnica.",
+  "mracWeights": {
+    "relevanciaFormativa": 25,
+    "qualidadeEvidencia": 25,
+    "impactoPotencial": 20,
+    "complementacaoCurricular": 15,
+    "potencialPedagogico": 10,
+    "atualidade": 5
+  },
+  "rules": {
+    "cadence": "WEEKLY",
+    "requirePersistentId": true,
+    "openAccessOnly": true,
+    "languages": ["pt", "en"],
+    "windowDays": 14,
+    "includeKeywords": ["software engineering", "RAG", "security", "LLM", "distributed systems"]
+  }
+}

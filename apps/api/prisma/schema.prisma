@@ -1,0 +1,1582 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Perspective {
+  SELF_LEARNER
+  STUDENT
+  FACULTY
+  ADMIN
+  COLLABORATOR
+  HUB_ADMIN
+}
+
+enum CollaboratorStatus {
+  NONE
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum StudyUnitStatus {
+  DRAFT_PENDING_CURATION
+  APPROVED_PUBLISHED
+  REJECTED
+  SUSPENDED
+}
+
+enum EngineVisibility {
+  PRIVATE
+  COMMUNITY_PENDING
+  COMMUNITY_APPROVED
+}
+
+enum OrganizationType {
+  UNIVERSITY
+  RESEARCH_GROUP
+  INDEPENDENT
+}
+
+enum OrganizationRole {
+  ADMIN
+  FACULTY
+  STUDENT
+  CURATOR
+}
+
+enum MembershipStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum CurriculumStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum DocumentFormat {
+  PDF
+  DOCX
+  CSV
+  XLSX
+}
+
+enum DocumentStatus {
+  UPLOADED
+  EXTRACTED
+  IN_REVIEW
+  APPROVED
+  REJECTED
+  FAILED
+}
+
+enum ReviewDecision {
+  IN_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum SourceCategory {
+  BRAZILIAN_PUBLIC
+  INTERNATIONAL_ACADEMIC
+  CODE_REPOSITORY
+  RSS_FEED
+  CUSTOM
+}
+
+enum SourceOperationalStatus {
+  ACTIVE
+  DEGRADED
+  INACTIVE
+}
+
+enum SourceAuthType {
+  NONE
+  API_KEY
+  USER_AGENT
+}
+
+enum SourceLinkType {
+  PRIMARY_BIBLIOGRAPHY
+  COMPLEMENTARY
+  REGULATORY
+  RESEARCH
+}
+
+enum ProposalStatus {
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  APPLIED
+}
+
+enum LearningPathStatus {
+  ACTIVE
+  PAUSED
+  COMPLETED
+}
+
+enum ClassRole {
+  TEACHER
+  STUDENT
+}
+
+enum MaterialType {
+  READING
+  SLIDES
+  VIDEO
+  LINK
+  REPOSITORY
+  GUIDE
+}
+
+enum ActivityType {
+  EXERCISE
+  SEMINAR
+  PROJECT_GUIDE
+  READING_GUIDE
+  DISCUSSION
+}
+
+enum ClassVisibility {
+  CLASS_ONLY
+  ORG_MEMBERS
+}
+
+enum CommunityVisibility {
+  PRIVATE
+  PUBLIC
+}
+
+enum CommunityPublicationStatus {
+  DRAFT
+  PUBLISHED
+  UNPUBLISHED
+}
+
+/// Metadados operacionais da instância (Fase 0).
+model SystemMetadata {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("system_metadata")
+}
+
+/// Fase 1: Identidade única por pessoa
+model User {
+  id                    String    @id @default(cuid())
+  email                 String    @unique
+  username              String?   @unique
+  passwordHash          String    @map("password_hash")
+  fullName              String    @map("full_name")
+  locale                String    @default("pt")
+  avatarStorageKey      String?   @map("avatar_storage_key")
+  avatarMimeType        String?   @map("avatar_mime_type")
+  termsAcceptedAt       DateTime? @map("terms_accepted_at")
+  termsVersion          String?   @map("terms_version")
+  isDemo                Boolean            @default(false) @map("is_demo")
+  demoSessionId         String?            @map("demo_session_id")
+  demoPersonaKey        String?            @unique @map("demo_persona_key")
+  demoPersonaSummary    Json?              @map("demo_persona_summary")
+  isHubAdmin            Boolean            @default(false) @map("is_hub_admin")
+  isActive              Boolean            @default(true) @map("is_active")
+  cloudPlanActive       Boolean            @default(false) @map("cloud_plan_active")
+  cloudMonthlyQuota     Int                @default(100000) @map("cloud_monthly_quota")
+  sponsoredQuotaReason  String?            @map("sponsored_quota_reason")
+  collaboratorStatus    CollaboratorStatus @default(NONE) @map("collaborator_status")
+  collaboratorAreas     String[]           @default([]) @map("collaborator_areas")
+  lattesUrl             String?            @map("lattes_url")
+  githubUrl             String?            @map("github_url")
+  linkedinUrl           String?            @map("linkedin_url")
+  orcidUrl              String?            @map("orcid_url")
+  emailVerifiedAt       DateTime?          @map("email_verified_at")
+  verificationTokenHash String?   @map("verification_token_hash")
+  verificationExpiresAt DateTime? @map("verification_expires_at")
+  resetTokenHash        String?   @map("reset_token_hash")
+  resetExpiresAt        DateTime? @map("reset_expires_at")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  profile            UserProfile?
+  sessions           UserSession[]
+  personalSpace      PersonalSpace?
+  createdOrgs        Organization[]           @relation("OrgCreator")
+  memberships        OrganizationMembership[]
+  membershipRequests MembershipRequest[]      @relation("RequestApplicant")
+  reviewedRequests   MembershipRequest[]      @relation("RequestReviewer")
+  sentInvitations    OrganizationInvitation[] @relation("InvitationSender")
+  uploadedDocuments  Document[]               @relation("DocumentUploader")
+  documentReviews    DocumentReview[]         @relation("DocumentReviewer")
+  importedRecords    SourceRecord[]           @relation("SourceRecordImporter")
+  sourceLinks        CurriculumSourceLink[]   @relation("SourceLinker")
+  createdProposals   GeneratedProposal[]      @relation("ProposalCreator")
+  reviewedProposals  GeneratedProposal[]      @relation("ProposalReviewer")
+  createdClasses     CourseClass[]            @relation("ClassCreator")
+  classMemberships   ClassMembership[]
+  communityResources CommunityResource[]      @relation("CommunityAuthor")
+  resourceRatings    ResourceRating[]
+  resourceBookmarks   ResourceBookmark[]
+  resourceCopies      ResourceCopy[]
+  contentTranslations ContentTranslation[]
+  auditLogs           AuditLog[]
+  updatedMailSettings InstanceMailSettings[]
+  editorialEngines    EditorialEngine[]        @relation("EngineOwner")
+  authoredStudyUnits  StudyUnit[]              @relation("StudyUnitAuthor")
+  curatedStudyUnits   StudyUnit[]              @relation("StudyUnitCurator")
+  studyUnitStars      StudyUnitStar[]
+  studyUnitComments   StudyUnitComment[]
+  sharedClassUnits    ClassStudyUnit[]         @relation("ClassUnitSharer")
+  collaboratorApps    CollaboratorApplication[] @relation("CollabApplicant")
+  reviewedCollabApps  CollaboratorApplication[] @relation("CollabReviewer")
+  universityClaims    UniversityClaimRequest[]  @relation("ClaimApplicant")
+  reviewedClaims      UniversityClaimRequest[]  @relation("ClaimReviewer")
+  revokedCertificates RevokedCertificate[]      @relation("CertOwner")
+  certRevocations     RevokedCertificate[]      @relation("CertRevoker")
+  sourceRequests      SourceRequest[]           @relation("SourceRequester")
+  reviewedSourceReqs  SourceRequest[]           @relation("SourceRequestReviewer")
+
+  demoSession DemoSession? @relation(fields: [demoSessionId], references: [id], onDelete: Cascade)
+
+  @@index([isDemo])
+  @@index([demoSessionId])
+  @@map("users")
+}
+
+model UserProfile {
+  userId              String      @id @map("user_id")
+  perspective         Perspective @default(SELF_LEARNER)
+  interests           String[]    @default([])
+  bio                 String?
+  headline            String?
+  institutionText     String?     @map("institution_text")
+  courseOrArea        String?     @map("course_or_area")
+  websiteUrl          String?     @map("website_url")
+  isPublic            Boolean     @default(true) @map("is_public")
+  showBio             Boolean     @default(true) @map("show_bio")
+  showInstitution     Boolean     @default(true) @map("show_institution")
+  showInterests       Boolean     @default(true) @map("show_interests")
+  showSocialLinks     Boolean     @default(true) @map("show_social_links")
+  showMemberships     Boolean     @default(true) @map("show_memberships")
+  showContributions   Boolean     @default(true) @map("show_contributions")
+  previousSlugs       String[]    @default([]) @map("previous_slugs")
+  onboardingCompleted Boolean     @default(false) @map("onboarding_completed")
+  updatedAt           DateTime    @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_profiles")
+}
+
+model UserSession {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  tokenHash String    @unique @map("token_hash")
+  userAgent String?   @map("user_agent")
+  ipAddress String?   @map("ip_address")
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("user_sessions")
+}
+
+/// Fase 1: Espaço pessoal privado (isolado de organizações)
+model PersonalSpace {
+  id        String   @id @default(cuid())
+  userId    String   @unique @map("user_id")
+  name      String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user          User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resources     PersonalResource[]
+  collections   PersonalCollection[]
+  learningPaths LearningPath[]
+
+  @@map("personal_spaces")
+}
+
+model PersonalResource {
+  id              String   @id @default(cuid())
+  personalSpaceId String   @map("personal_space_id")
+  title           String
+  content         String
+  tags            String[] @default([])
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  personalSpace PersonalSpace @relation(fields: [personalSpaceId], references: [id], onDelete: Cascade)
+
+  @@index([personalSpaceId])
+  @@map("personal_resources")
+}
+
+/// Fase 2: Organizações, membros, solicitações e convites
+model Organization {
+  id                   String           @id @default(cuid())
+  name                 String
+  slug                 String           @unique
+  type                 OrganizationType @default(UNIVERSITY)
+  description          String?
+  mecIesCode           Int?             @unique @map("mec_ies_code")
+  acronym              String?          @db.VarChar(64)
+  category             String?          @db.VarChar(120)
+  organizationType     String?          @map("organization_type") @db.VarChar(120)
+  uf                   String?          @db.Char(2)
+  municipality         String?          @db.VarChar(200)
+  municipalityIbgeCode String?          @map("municipality_ibge_code") @db.VarChar(20)
+  status               String           @default("active") @db.VarChar(32)
+  source               String?          @db.VarChar(64)
+  logoStorageKey       String?          @map("logo_storage_key")
+  logoMimeType         String?          @map("logo_mime_type")
+  websiteUrl           String?          @map("website_url")
+  socialLinks          Json?            @map("social_links")
+  knowledgeAreas       String[]         @default([]) @map("knowledge_areas")
+  isPublic             Boolean          @default(true) @map("is_public")
+  showMembers          Boolean          @default(true) @map("show_members")
+  verificationStatus   String           @default("UNVERIFIED") @map("verification_status")
+  previousSlugs        String[]         @default([]) @map("previous_slugs")
+  isDemo               Boolean          @default(false) @map("is_demo")
+  demoSessionId        String?          @map("demo_session_id")
+  createdById          String?          @map("created_by_id")
+  createdAt            DateTime         @default(now()) @map("created_at")
+  updatedAt            DateTime         @updatedAt @map("updated_at")
+
+  createdBy          User?                    @relation("OrgCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  memberships        OrganizationMembership[]
+  membershipRequests MembershipRequest[]
+  invitations        OrganizationInvitation[]
+  programs           AcademicProgram[]
+  curriculumVersions CurriculumVersion[]
+  components         CurriculumComponent[]
+  prerequisites      ComponentPrerequisite[]
+  documents          Document[]
+  sourceRecords      SourceRecord[]
+  integrationLogs    IntegrationLog[]
+  sourceLinks        CurriculumSourceLink[]
+  generatedProposals GeneratedProposal[]
+  courseClasses      CourseClass[]
+  teachingMaterials  TeachingMaterial[]
+  learningActivities LearningActivity[]
+  communityResources CommunityResource[]
+  auditLogs          AuditLog[]
+  editorialEngines   EditorialEngine[]
+  studyUnits         StudyUnit[]
+  universityClaims   UniversityClaimRequest[]
+  mracCriteria       Json?                    @map("mrac_criteria")
+
+  demoSession DemoSession? @relation(fields: [demoSessionId], references: [id], onDelete: Cascade)
+
+  @@index([demoSessionId])
+  @@index([uf])
+  @@index([category])
+  @@index([status])
+  @@index([source])
+  @@map("organizations")
+}
+
+model OrganizationMembership {
+  id             String           @id @default(cuid())
+  organizationId String           @map("organization_id")
+  userId         String           @map("user_id")
+  role           OrganizationRole
+  status         MembershipStatus @default(ACTIVE)
+  isPublic       Boolean          @default(true) @map("is_public")
+  title          String?
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+  @@map("organization_memberships")
+}
+
+model MembershipRequest {
+  id             String           @id @default(cuid())
+  organizationId String           @map("organization_id")
+  userId         String           @map("user_id")
+  requestedRole  OrganizationRole @map("requested_role")
+  justification  String?
+  status         RequestStatus    @default(PENDING)
+  reviewedById   String?          @map("reviewed_by_id")
+  reviewedAt     DateTime?        @map("reviewed_at")
+  createdAt      DateTime         @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation("RequestApplicant", fields: [userId], references: [id], onDelete: Cascade)
+  reviewedBy   User?        @relation("RequestReviewer", fields: [reviewedById], references: [id])
+
+  @@index([organizationId, status])
+  @@index([userId])
+  @@map("membership_requests")
+}
+
+model OrganizationInvitation {
+  id             String           @id @default(cuid())
+  organizationId String           @map("organization_id")
+  email          String
+  role           OrganizationRole
+  tokenHash      String           @unique @map("token_hash")
+  invitedById    String           @map("invited_by_id")
+  expiresAt      DateTime         @map("expires_at")
+  acceptedAt     DateTime?        @map("accepted_at")
+  createdAt      DateTime         @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invitedBy    User         @relation("InvitationSender", fields: [invitedById], references: [id])
+
+  @@index([organizationId])
+  @@map("organization_invitations")
+}
+
+/// Fase 3: Estrutura Acadêmica (Cursos, PPCs/Versões, Componentes e Pré-requisitos)
+model AcademicProgram {
+  id                String   @id @default(cuid())
+  organizationId    String   @map("organization_id")
+  code              String
+  name              String
+  degreeLevel       String   @map("degree_level")
+  description       String?
+  mecCourseCode     Int?     @unique @map("mec_course_code")
+  degree            String?  @db.VarChar(64)
+  modality          String?  @db.VarChar(64)
+  cineAreaCode      String?  @map("cine_area_code") @db.VarChar(32)
+  cineAreaName      String?  @map("cine_area_name") @db.VarChar(255)
+  ementarisAreaSlug String?  @map("ementaris_area_slug") @db.VarChar(100)
+  uf                String?  @db.Char(2)
+  municipality      String?  @db.VarChar(200)
+  status            String   @default("active") @db.VarChar(32)
+  source            String?  @db.VarChar(64)
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  curriculumVersions CurriculumVersion[]
+  documents          Document[]
+  studyUnits         StudyUnit[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId])
+  @@index([uf])
+  @@index([modality])
+  @@index([ementarisAreaSlug])
+  @@index([status])
+  @@map("academic_programs")
+}
+
+model CurriculumVersion {
+  id             String           @id @default(cuid())
+  programId      String           @map("program_id")
+  organizationId String           @map("organization_id")
+  versionCode    String           @map("version_code")
+  title          String
+  effectiveYear  Int              @map("effective_year")
+  status         CurriculumStatus @default(DRAFT)
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+
+  program          AcademicProgram       @relation(fields: [programId], references: [id], onDelete: Cascade)
+  organization     Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  components       CurriculumComponent[]
+  baseDocuments    Document[]            @relation("BaseCurriculumDocument")
+  approvedDocuments Document[]           @relation("ApprovedCurriculumDocument")
+
+  @@unique([programId, versionCode])
+  @@index([organizationId])
+  @@map("curriculum_versions")
+}
+
+model CurriculumComponent {
+  id                  String   @id @default(cuid())
+  curriculumVersionId String   @map("curriculum_version_id")
+  organizationId      String   @map("organization_id")
+  code                String
+  name                String
+  semester            Int
+  workloadHours       Int      @map("workload_hours")
+  credits             Int      @default(0)
+  syllabus            String
+  objectives          String?
+  bibliography        String?
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  curriculumVersion CurriculumVersion       @relation(fields: [curriculumVersionId], references: [id], onDelete: Cascade)
+  organization      Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  prerequisites     ComponentPrerequisite[] @relation("ComponentTarget")
+  requiredBy        ComponentPrerequisite[] @relation("ComponentSource")
+  sourceLinks       CurriculumSourceLink[]
+  proposals         GeneratedProposal[]
+  learningPaths     LearningPath[]
+  courseClasses     CourseClass[]
+  teachingMaterials TeachingMaterial[]
+  learningActivities LearningActivity[]
+  studyUnits         StudyUnit[]
+
+  @@unique([curriculumVersionId, code])
+  @@index([organizationId])
+  @@map("curriculum_components")
+}
+
+model ComponentPrerequisite {
+  id             String   @id @default(cuid())
+  organizationId String   @map("organization_id")
+  componentId    String   @map("component_id")
+  prerequisiteId String   @map("prerequisite_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  component    CurriculumComponent @relation("ComponentTarget", fields: [componentId], references: [id], onDelete: Cascade)
+  prerequisite CurriculumComponent @relation("ComponentSource", fields: [prerequisiteId], references: [id], onDelete: Cascade)
+
+  @@unique([componentId, prerequisiteId])
+  @@index([organizationId])
+  @@map("component_prerequisites")
+}
+
+/// Auditoria transversal (Fases 1-3)
+model AuditLog {
+  id             String   @id @default(cuid())
+  actorUserId    String?  @map("actor_user_id")
+  organizationId String?  @map("organization_id")
+  action         String
+  targetType     String   @map("target_type")
+  targetId       String   @map("target_id")
+  beforeSnapshot Json?    @map("before_snapshot")
+  afterSnapshot  Json?    @map("after_snapshot")
+  ipAddress      String?  @map("ip_address")
+  metadata       Json?
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  actor        User?         @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@index([actorUserId])
+  @@map("audit_logs")
+}
+
+/// Fase 4: Importação documental de PPCs e comparação de versões
+model Document {
+  id                   String         @id @default(cuid())
+  organizationId       String         @map("organization_id")
+  uploadedById         String         @map("uploaded_by_id")
+  programId            String?        @map("program_id")
+  baseCurriculumId     String?        @map("base_curriculum_id")
+  approvedCurriculumId String?        @map("approved_curriculum_id")
+  fileName             String         @map("file_name")
+  mimeType             String         @map("mime_type")
+  format               DocumentFormat
+  sizeBytes            Int            @map("size_bytes")
+  sha256               String
+  storageKey           String         @map("storage_key")
+  status               DocumentStatus @default(UPLOADED)
+  duplicateOfId        String?        @map("duplicate_of_id")
+  errorMessage         String?        @map("error_message")
+  createdAt            DateTime       @default(now()) @map("created_at")
+  updatedAt            DateTime       @updatedAt @map("updated_at")
+
+  organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  uploadedBy         User                @relation("DocumentUploader", fields: [uploadedById], references: [id])
+  program            AcademicProgram?    @relation(fields: [programId], references: [id], onDelete: SetNull)
+  baseCurriculum     CurriculumVersion?  @relation("BaseCurriculumDocument", fields: [baseCurriculumId], references: [id], onDelete: SetNull)
+  approvedCurriculum CurriculumVersion?  @relation("ApprovedCurriculumDocument", fields: [approvedCurriculumId], references: [id], onDelete: SetNull)
+  extraction         DocumentExtraction?
+  reviews            DocumentReview[]
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, sha256])
+  @@map("documents")
+}
+
+model DocumentExtraction {
+  id                  String   @id @default(cuid())
+  documentId          String   @unique @map("document_id")
+  rawText             String   @map("raw_text")
+  detectedProgramName String?  @map("detected_program_name")
+  detectedVersionCode String?  @map("detected_version_code")
+  items               Json
+  diffSummary         Json?    @map("diff_summary")
+  overallConfidence   Float    @default(0) @map("overall_confidence")
+  warnings            Json?
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@map("document_extractions")
+}
+
+model DocumentReview {
+  id         String         @id @default(cuid())
+  documentId String         @map("document_id")
+  reviewerId String         @map("reviewer_id")
+  decision   ReviewDecision
+  notes      String?
+  createdAt  DateTime       @default(now()) @map("created_at")
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  reviewer User     @relation("DocumentReviewer", fields: [reviewerId], references: [id])
+
+  @@index([documentId])
+  @@map("document_reviews")
+}
+
+/// Fase 5: Catálogo de fontes e conectores
+model Source {
+  id                 String                  @id @default(cuid())
+  slug               String                  @unique
+  name               String
+  category           SourceCategory
+  description        String
+  documentationUrl   String?                 @map("documentation_url")
+  officialUrl        String                  @map("official_url")
+  license            String
+  authType           SourceAuthType          @default(NONE) @map("auth_type")
+  rateLimitPerMinute Int                     @default(30) @map("rate_limit_per_minute")
+  updateFrequency    String                  @map("update_frequency")
+  operationalStatus  SourceOperationalStatus @default(ACTIVE) @map("operational_status")
+  attributionPolicy  String                  @map("attribution_policy")
+  limitations        String?
+  isBuiltIn          Boolean                 @default(false) @map("is_built_in")
+  createdAt          DateTime                @default(now()) @map("created_at")
+  updatedAt          DateTime                @updatedAt @map("updated_at")
+
+  records         SourceRecord[]
+  integrationLogs IntegrationLog[]
+
+  @@map("sources")
+}
+
+model SourceRecord {
+  id               String    @id @default(cuid())
+  sourceId         String    @map("source_id")
+  organizationId   String?   @map("organization_id")
+  importedById     String?   @map("imported_by_id")
+  externalId       String    @map("external_id")
+  title            String
+  authors          String[]  @default([])
+  publishedAt      DateTime? @map("published_at")
+  collectedAt      DateTime  @default(now()) @map("collected_at")
+  url              String
+  doi              String?
+  abstract         String?
+  keywords         String[]  @default([])
+  license          String?
+  attribution      String
+  validationStatus String    @default("VERIFIED_METADATA") @map("validation_status")
+  rawMetadata      Json?     @map("raw_metadata")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  source       Source                 @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  organization Organization?          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  importedBy   User?                  @relation("SourceRecordImporter", fields: [importedById], references: [id], onDelete: SetNull)
+  snapshots    SourceSnapshot[]
+  links        CurriculumSourceLink[]
+
+  @@unique([sourceId, organizationId, externalId])
+  @@index([organizationId])
+  @@index([sourceId])
+  @@map("source_records")
+}
+
+model SourceSnapshot {
+  id             String   @id @default(cuid())
+  sourceRecordId String   @map("source_record_id")
+  payloadHash    String   @map("payload_hash")
+  payload        Json
+  fetchedAt      DateTime @default(now()) @map("fetched_at")
+
+  sourceRecord SourceRecord @relation(fields: [sourceRecordId], references: [id], onDelete: Cascade)
+
+  @@index([sourceRecordId])
+  @@map("source_snapshots")
+}
+
+model IntegrationLog {
+  id             String   @id @default(cuid())
+  sourceId       String?  @map("source_id")
+  organizationId String?  @map("organization_id")
+  query          String
+  status         String
+  httpStatus     Int?     @map("http_status")
+  durationMs     Int      @map("duration_ms")
+  resultCount    Int      @default(0) @map("result_count")
+  errorMessage   String?  @map("error_message")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  source       Source?       @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([sourceId, createdAt])
+  @@index([organizationId, createdAt])
+  @@map("integration_logs")
+}
+
+/// Fase 6: Motor de conhecimento curricular
+model CurriculumSourceLink {
+  id             String         @id @default(cuid())
+  organizationId String         @map("organization_id")
+  componentId    String         @map("component_id")
+  sourceRecordId String         @map("source_record_id")
+  linkedById     String         @map("linked_by_id")
+  linkType       SourceLinkType @default(COMPLEMENTARY) @map("link_type")
+  relevanceScore Float          @default(0.8) @map("relevance_score")
+  rationale      String?
+  createdAt      DateTime       @default(now()) @map("created_at")
+
+  organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  component    CurriculumComponent @relation(fields: [componentId], references: [id], onDelete: Cascade)
+  sourceRecord SourceRecord        @relation(fields: [sourceRecordId], references: [id], onDelete: Cascade)
+  linkedBy     User                @relation("SourceLinker", fields: [linkedById], references: [id])
+
+  @@unique([componentId, sourceRecordId])
+  @@index([organizationId])
+  @@map("curriculum_source_links")
+}
+
+model GeneratedProposal {
+  id                 String         @id @default(cuid())
+  organizationId     String         @map("organization_id")
+  componentId        String         @map("component_id")
+  createdById        String         @map("created_by_id")
+  reviewedById       String?        @map("reviewed_by_id")
+  title              String
+  status             ProposalStatus @default(PENDING_REVIEW)
+  extractedData      Json           @map("extracted_data")
+  systemInferences   Json           @map("system_inferences")
+  aiContent          Json           @map("ai_content")
+  citedRecordIds     String[]       @default([]) @map("cited_record_ids")
+  editedSyllabus     String?        @map("edited_syllabus")
+  editedBibliography String?        @map("edited_bibliography")
+  reviewNotes        String?        @map("review_notes")
+  reviewedAt         DateTime?      @map("reviewed_at")
+  createdAt          DateTime       @default(now()) @map("created_at")
+  updatedAt          DateTime       @updatedAt @map("updated_at")
+
+  organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  component    CurriculumComponent @relation(fields: [componentId], references: [id], onDelete: Cascade)
+  createdBy    User                @relation("ProposalCreator", fields: [createdById], references: [id])
+  reviewedBy   User?               @relation("ProposalReviewer", fields: [reviewedById], references: [id])
+
+  @@index([organizationId, componentId])
+  @@map("generated_proposals")
+}
+
+/// Fase 7: Aprendizagem autodidata e pessoal
+model PersonalCollection {
+  id              String   @id @default(cuid())
+  personalSpaceId String   @map("personal_space_id")
+  name            String
+  description     String?
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  personalSpace PersonalSpace      @relation(fields: [personalSpaceId], references: [id], onDelete: Cascade)
+  items         CollectionItem[]
+
+  @@index([personalSpaceId])
+  @@map("personal_collections")
+}
+
+model CollectionItem {
+  id           String   @id @default(cuid())
+  collectionId String   @map("collection_id")
+  title        String
+  url          String?
+  notes        String?
+  tags         String[] @default([])
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  collection PersonalCollection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@index([collectionId])
+  @@map("collection_items")
+}
+
+model LearningPath {
+  id              String             @id @default(cuid())
+  personalSpaceId String             @map("personal_space_id")
+  componentId     String?            @map("component_id")
+  title           String
+  description     String?
+  goal            String?
+  status          LearningPathStatus @default(ACTIVE)
+  createdAt       DateTime           @default(now()) @map("created_at")
+  updatedAt       DateTime           @updatedAt @map("updated_at")
+
+  personalSpace PersonalSpace      @relation(fields: [personalSpaceId], references: [id], onDelete: Cascade)
+  component     CurriculumComponent? @relation(fields: [componentId], references: [id], onDelete: SetNull)
+  steps         LearningPathStep[]
+
+  @@index([personalSpaceId])
+  @@map("learning_paths")
+}
+
+model LearningPathStep {
+  id             String   @id @default(cuid())
+  learningPathId String   @map("learning_path_id")
+  orderIndex     Int      @map("order_index")
+  title          String
+  notes          String?
+  resourceUrl    String?  @map("resource_url")
+  completed      Boolean  @default(false)
+  completedAt    DateTime? @map("completed_at")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  learningPath LearningPath @relation(fields: [learningPathId], references: [id], onDelete: Cascade)
+
+  @@index([learningPathId, orderIndex])
+  @@map("learning_path_steps")
+}
+
+/// Fase 8: Turmas, materiais e atividades docentes (sem submissão/notas)
+model CourseClass {
+  id             String   @id @default(cuid())
+  organizationId String   @map("organization_id")
+  componentId    String?  @map("component_id")
+  createdById    String   @map("created_by_id")
+  code           String
+  name           String
+  term           String
+  description    String?
+  inviteCode     String   @unique @map("invite_code")
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  component    CurriculumComponent? @relation(fields: [componentId], references: [id], onDelete: SetNull)
+  createdBy    User               @relation("ClassCreator", fields: [createdById], references: [id])
+  memberships  ClassMembership[]
+  materials    TeachingMaterial[]
+  activities   LearningActivity[]
+  sharedUnits  ClassStudyUnit[]
+  comments     StudyUnitComment[]
+  isPublic     Boolean            @default(true) @map("is_public")
+
+  @@unique([organizationId, code, term])
+  @@index([organizationId])
+  @@map("course_classes")
+}
+
+model ClassMembership {
+  id        String    @id @default(cuid())
+  classId   String    @map("class_id")
+  userId    String    @map("user_id")
+  role      ClassRole
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  courseClass CourseClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([classId, userId])
+  @@index([userId])
+  @@map("class_memberships")
+}
+
+model TeachingMaterial {
+  id             String          @id @default(cuid())
+  organizationId String          @map("organization_id")
+  classId        String          @map("class_id")
+  componentId    String?         @map("component_id")
+  title          String
+  description    String?
+  materialType   MaterialType    @default(READING) @map("material_type")
+  url            String?
+  content        String?
+  visibility     ClassVisibility @default(CLASS_ONLY)
+  published      Boolean         @default(true)
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+
+  organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  courseClass  CourseClass          @relation(fields: [classId], references: [id], onDelete: Cascade)
+  component    CurriculumComponent? @relation(fields: [componentId], references: [id], onDelete: SetNull)
+
+  @@index([classId])
+  @@index([organizationId])
+  @@map("teaching_materials")
+}
+
+model LearningActivity {
+  id               String          @id @default(cuid())
+  organizationId   String          @map("organization_id")
+  classId          String          @map("class_id")
+  componentId      String?         @map("component_id")
+  title            String
+  instructions     String
+  activityType     ActivityType    @default(EXERCISE) @map("activity_type")
+  estimatedMinutes Int?            @map("estimated_minutes")
+  dueDate          DateTime?       @map("due_date")
+  visibility       ClassVisibility @default(CLASS_ONLY)
+  published        Boolean         @default(true)
+  createdAt        DateTime        @default(now()) @map("created_at")
+  updatedAt        DateTime        @updatedAt @map("updated_at")
+
+  organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  courseClass  CourseClass          @relation(fields: [classId], references: [id], onDelete: Cascade)
+  component    CurriculumComponent? @relation(fields: [componentId], references: [id], onDelete: SetNull)
+
+  @@index([classId])
+  @@index([organizationId])
+  @@map("learning_activities")
+}
+
+/// Fase 9: Comunidade e publicação voluntária com atribuição
+model CommunityResource {
+  id                String                     @id @default(cuid())
+  authorUserId      String                     @map("author_user_id")
+  organizationId    String?                    @map("organization_id")
+  title             String
+  summary           String
+  content           String
+  subjectArea       String                     @map("subject_area")
+  license           String                     @default("CC-BY-4.0")
+  tags              String[]                   @default([])
+  visibility        CommunityVisibility        @default(PRIVATE)
+  publicationStatus CommunityPublicationStatus @default(DRAFT) @map("publication_status")
+  currentVersion    Int                        @default(1) @map("current_version")
+  publishedAt       DateTime?                  @map("published_at")
+  unpublishedAt     DateTime?                  @map("unpublished_at")
+  createdAt         DateTime                   @default(now()) @map("created_at")
+  updatedAt         DateTime                   @updatedAt @map("updated_at")
+
+  author       User                  @relation("CommunityAuthor", fields: [authorUserId], references: [id], onDelete: Cascade)
+  organization Organization?         @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  versions     ResourceVersion[]
+  publications ResourcePublication[]
+  ratings      ResourceRating[]
+  bookmarks    ResourceBookmark[]
+  copies       ResourceCopy[]
+
+  @@index([visibility, publicationStatus])
+  @@index([authorUserId])
+  @@map("community_resources")
+}
+
+model ResourceVersion {
+  id            String   @id @default(cuid())
+  resourceId    String   @map("resource_id")
+  versionNumber Int      @map("version_number")
+  title         String
+  summary       String
+  content       String
+  changelog     String?
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  resource CommunityResource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@unique([resourceId, versionNumber])
+  @@map("resource_versions")
+}
+
+model ResourcePublication {
+  id              String                     @id @default(cuid())
+  resourceId      String                     @map("resource_id")
+  action          CommunityPublicationStatus
+  privacyWarnings String[]                   @default([]) @map("privacy_warnings")
+  notes           String?
+  createdAt       DateTime                   @default(now()) @map("created_at")
+
+  resource CommunityResource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@index([resourceId])
+  @@map("resource_publications")
+}
+
+model ResourceRating {
+  id         String   @id @default(cuid())
+  resourceId String   @map("resource_id")
+  userId     String   @map("user_id")
+  score      Int
+  comment    String?
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  resource CommunityResource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  user     User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([resourceId, userId])
+  @@map("resource_ratings")
+}
+
+model ResourceBookmark {
+  id         String   @id @default(cuid())
+  resourceId String   @map("resource_id")
+  userId     String   @map("user_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  resource CommunityResource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  user     User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([resourceId, userId])
+  @@map("resource_bookmarks")
+}
+
+model ResourceCopy {
+  id                   String   @id @default(cuid())
+  sourceResourceId     String   @map("source_resource_id")
+  copiedByUserId       String   @map("copied_by_user_id")
+  targetPersonalResId  String   @map("target_personal_res_id")
+  originalAuthorName   String   @map("original_author_name")
+  originalTitle        String   @map("original_title")
+  originalVersion      Int      @map("original_version")
+  createdAt            DateTime @default(now()) @map("created_at")
+
+  sourceResource CommunityResource @relation(fields: [sourceResourceId], references: [id], onDelete: Cascade)
+  copiedByUser   User              @relation(fields: [copiedByUserId], references: [id], onDelete: Cascade)
+
+  @@index([copiedByUserId])
+  @@map("resource_copies")
+}
+
+/// Fase 10: Traduções derivadas sob demanda (preservam o original intacto)
+model ContentTranslation {
+  id                  String   @id @default(cuid())
+  entityType          String   @map("entity_type")
+  entityId            String   @map("entity_id")
+  fieldName           String   @map("field_name")
+  sourceLocale        String   @map("source_locale")
+  targetLocale        String   @map("target_locale")
+  originalText        String   @map("original_text")
+  translatedText      String   @map("translated_text")
+  mechanism           String
+  isMachineTranslated Boolean  @default(true) @map("is_machine_translated")
+  isHumanReviewed     Boolean  @default(false) @map("is_human_reviewed")
+  requestedByUserId   String   @map("requested_by_user_id")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  requestedBy User @relation(fields: [requestedByUserId], references: [id], onDelete: Cascade)
+
+  @@unique([entityType, entityId, fieldName, targetLocale, requestedByUserId])
+  @@index([entityType, entityId, targetLocale])
+  @@map("content_translations")
+}
+
+/// Fase 11: Sessões de demonstração isoladas e persistidas em PostgreSQL
+model DemoSession {
+  id                 String      @id @default(cuid())
+  perspective        Perspective @default(SELF_LEARNER)
+  locale             String      @default("pt")
+  interests          String[]    @default([])
+  demoOrganizationId String?     @map("demo_organization_id")
+  resetCount         Int         @default(0) @map("reset_count")
+  lastResetAt        DateTime?   @map("last_reset_at")
+  expiresAt          DateTime    @map("expires_at")
+  createdAt          DateTime    @default(now()) @map("created_at")
+  updatedAt          DateTime    @updatedAt @map("updated_at")
+
+  users         User[]
+  organizations Organization[]
+
+  @@map("demo_sessions")
+}
+
+/// Configurações transacionais de e-mail da instância (singleton self-hosted / cloud)
+model InstanceMailSettings {
+  id              String   @id @default(uuid())
+  driver          String   @default("console") @db.VarChar(32)
+  appWebUrl       String?  @map("app_web_url") @db.VarChar(500)
+  fromName        String   @default("Plataforma Ementaris") @map("from_name") @db.VarChar(150)
+  fromEmail       String   @default("noreply@localhost") @map("from_email") @db.VarChar(255)
+  replyTo         String?  @map("reply_to") @db.VarChar(255)
+  smtpHost        String?  @map("smtp_host") @db.VarChar(255)
+  smtpPort        Int?     @map("smtp_port")
+  smtpSecure      Boolean  @default(false) @map("smtp_secure")
+  smtpUser        String?  @map("smtp_user") @db.VarChar(255)
+  encryptedSecret String?  @map("encrypted_secret")
+  updatedByUserId String?  @map("updated_by_user_id")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  updatedBy User? @relation(fields: [updatedByUserId], references: [id], onDelete: SetNull)
+
+  @@map("instance_mail_settings")
+}
+
+/// Fila persistente de jobs assíncronos (e-mails transacionais com retry exponencial)
+model BackgroundJob {
+  id          String    @id @default(uuid())
+  type        String    @db.VarChar(100)
+  payload     Json
+  status      String    @default("pending") @db.VarChar(32)
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(3) @map("max_attempts")
+  nextRunAt   DateTime  @default(now()) @map("next_run_at")
+  lockedAt    DateTime? @map("locked_at")
+  lastError   String?   @map("last_error")
+  completedAt DateTime? @map("completed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@index([status, nextRunAt])
+  @@map("background_jobs")
+}
+
+/// Áreas do Conhecimento padrão (5 áreas oficiais + extensíveis pelo Admin Hub)
+model KnowledgeArea {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String
+  color       String   @default("#2A594B")
+  isDefault   Boolean  @default(true) @map("is_default")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("knowledge_areas")
+}
+
+/// Motores Editoriais (Estúdio Editorial + Comunidade)
+model EditorialEngine {
+  id                  String           @id @default(cuid())
+  slug                String           @unique
+  name                String
+  description         String
+  areaSlug            String           @map("area_slug")
+  ownerUserId         String           @map("owner_user_id")
+  organizationId      String?          @map("organization_id")
+  sourceSlugs         String[]         @default([]) @map("source_slugs")
+  promptTemplate      String           @map("prompt_template")
+  promptVersion       String           @default("mrac-prompt@1.4.0") @map("prompt_version")
+  modelName           String           @default("editorial-engine-v2") @map("model_name")
+  mracWeights         Json             @map("mrac_weights")
+  rules               Json             @default("{}")
+  visibility          EngineVisibility @default(PRIVATE)
+  isOfficialHub       Boolean          @default(false) @map("is_official_hub")
+  cronSchedule        String?          @map("cron_schedule")
+  cadence             String           @default("WEEKLY")
+  status              String           @default("ACTIVE")
+  runInitialTest      Boolean          @default(true) @map("run_initial_test")
+  nextRunAt           DateTime?        @map("next_run_at")
+  lastRunAt           DateTime?        @map("last_run_at")
+  curriculumContext   String?          @map("curriculum_context")
+  linkedProgramIds    String[]         @default([]) @map("linked_program_ids")
+  linkedComponentIds  String[]         @default([]) @map("linked_component_ids")
+  filters             Json             @default("{}")
+  /// Cursor de paginação por fonte: { [slug]: { query, page } } — evita reler sempre a 1ª página
+  sourceCursors       Json             @default("{}") @map("source_cursors")
+  extractionPrompt    String?          @map("extraction_prompt")
+  mracScoringPrompt   String?          @map("mrac_scoring_prompt")
+  synthesisPrompt     String?          @map("synthesis_prompt")
+  termsAcceptedAt     DateTime?        @map("terms_accepted_at")
+  termsVersion        String?          @map("terms_version")
+  institutionApproved Boolean          @default(false) @map("institution_approved")
+  importedFromId      String?          @map("imported_from_id")
+  tokenBudgetMonthly  Int              @default(100000) @map("token_budget_monthly")
+  tokensUsed          Int              @default(0) @map("tokens_used")
+  createdAt           DateTime         @default(now()) @map("created_at")
+  updatedAt           DateTime         @updatedAt @map("updated_at")
+
+  owner          User            @relation("EngineOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  organization   Organization?   @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  studyUnits     StudyUnit[]
+  pautas         Pauta[]
+  runs           EngineRun[]
+  promptVersions PromptVersion[]
+
+  @@index([ownerUserId])
+  @@index([visibility])
+  @@index([areaSlug])
+  @@map("editorial_engines")
+}
+
+/// Unidades de Estudo (Rascunhos pendentes de curadoria + Feed Editorial aprovado)
+model StudyUnit {
+  id                   String          @id @default(cuid())
+  code                 String          @unique
+  title                String
+  subtitle             String?
+  coverImageUrl        String?         @map("cover_image_url")
+  summary              String
+  argumentation        String
+  areaSlug             String          @map("area_slug")
+  organizationId       String?         @map("organization_id")
+  programId            String?         @map("program_id")
+  componentId          String?         @map("component_id")
+  engineId             String?         @map("engine_id")
+  authorUserId         String?         @map("author_user_id")
+  status               StudyUnitStatus @default(DRAFT_PENDING_CURATION)
+  verifiedFacts        Json            @map("verified_facts")
+  interpretations      Json
+  uncertainties        Json
+  citedSources         Json            @map("cited_sources")
+  practicalActivity    String?         @map("practical_activity")
+  mracScore            Float           @default(0.8) @map("mrac_score")
+  mracBreakdown        Json            @map("mrac_breakdown")
+  linkType             String          @default("explicita") @map("link_type")
+  promptVersion        String          @default("mrac-prompt@1.4.0") @map("prompt_version")
+  modelUsed            String          @default("editorial-engine-v2") @map("model_used")
+  tokensConsumed       Int             @default(0) @map("tokens_consumed")
+  curatedById          String?         @map("curated_by_id")
+  curatedAt            DateTime?       @map("curated_at")
+  curationChecklist    Json?           @map("curation_checklist")
+  curationDecisionNote String?         @map("curation_decision_note")
+  creditMinutesAwarded Int             @default(0) @map("credit_minutes_awarded")
+  /// Snapshot imutável do texto gerado pela IA antes de qualquer edição humana
+  aiOriginalSnapshot   Json?           @map("ai_original_snapshot")
+  /// Lista de trechos alterados pelo curador: { field, original, revised, note, editedAt, editedById }
+  humanEditsDiff       Json?           @map("human_edits_diff")
+  curatorNotes         String?         @map("curator_notes")
+  publishedAt          DateTime?       @map("published_at")
+  createdAt            DateTime        @default(now()) @map("created_at")
+  updatedAt            DateTime        @updatedAt @map("updated_at")
+
+  organization Organization?        @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  program      AcademicProgram?     @relation(fields: [programId], references: [id], onDelete: SetNull)
+  component    CurriculumComponent? @relation(fields: [componentId], references: [id], onDelete: SetNull)
+  engine       EditorialEngine?     @relation(fields: [engineId], references: [id], onDelete: SetNull)
+  author       User?                @relation("StudyUnitAuthor", fields: [authorUserId], references: [id], onDelete: SetNull)
+  curatedBy    User?                @relation("StudyUnitCurator", fields: [curatedById], references: [id], onDelete: SetNull)
+  stars        StudyUnitStar[]
+  comments     StudyUnitComment[]
+  classShares     ClassStudyUnit[]
+  pautas          Pauta[]
+  embeddingVector Json?            @map("embedding_vector")
+
+  @@index([status, areaSlug])
+  @@index([status, createdAt])
+  @@index([status, publishedAt])
+  @@index([curatedById])
+  @@index([organizationId])
+  @@map("study_units")
+}
+
+/// Estrelas persistidas no Feed Editorial
+model StudyUnitStar {
+  id        String   @id @default(cuid())
+  unitId    String   @map("unit_id")
+  userId    String   @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  unit StudyUnit @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  user User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([unitId, userId])
+  @@index([userId])
+  @@map("study_unit_stars")
+}
+
+/// Discussões e debates na página da Unidade (Minhas Turmas)
+model StudyUnitComment {
+  id                 String   @id @default(cuid())
+  unitId             String   @map("unit_id")
+  classId            String?  @map("class_id")
+  authorUserId       String   @map("author_user_id")
+  parentId           String?  @map("parent_id")
+  content            String
+  suggestedSourceUrl String?  @map("suggested_source_url")
+  isHidden           Boolean  @default(false) @map("is_hidden")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  unit        StudyUnit    @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  courseClass CourseClass? @relation(fields: [classId], references: [id], onDelete: Cascade)
+  author      User         @relation(fields: [authorUserId], references: [id], onDelete: Cascade)
+
+  @@index([unitId, classId])
+  @@index([parentId])
+  @@map("study_unit_comments")
+}
+
+/// Unidades de Estudo encaminhadas pelo Docente para uma Turma
+model ClassStudyUnit {
+  id             String   @id @default(cuid())
+  classId        String   @map("class_id")
+  unitId         String   @map("unit_id")
+  sharedByUserId String   @map("shared_by_user_id")
+  note           String?
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  courseClass CourseClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  unit        StudyUnit   @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  sharedBy    User        @relation("ClassUnitSharer", fields: [sharedByUserId], references: [id], onDelete: Cascade)
+
+  @@unique([classId, unitId])
+  @@index([classId])
+  @@map("class_study_units")
+}
+
+/// Candidaturas a Colaborador (Curador Voluntário)
+model CollaboratorApplication {
+  id                  String        @id @default(cuid())
+  userId              String        @map("user_id")
+  requestedAreas      String[]      @default([]) @map("requested_areas")
+  academicAffiliation String?       @map("academic_affiliation")
+  institutionName     String?       @map("institution_name")
+  motivation          String
+  lattesUrl           String?       @map("lattes_url")
+  githubUrl           String?       @map("github_url")
+  linkedinUrl         String?       @map("linkedin_url")
+  orcidUrl            String?       @map("orcid_url")
+  status              RequestStatus @default(PENDING)
+  reviewedById   String?       @map("reviewed_by_id")
+  reviewNotes    String?       @map("review_notes")
+  reviewedAt     DateTime?     @map("reviewed_at")
+  createdAt      DateTime      @default(now()) @map("created_at")
+
+  user       User  @relation("CollabApplicant", fields: [userId], references: [id], onDelete: Cascade)
+  reviewedBy User? @relation("CollabReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([userId])
+  @@map("collaborator_applications")
+}
+
+/// Governança Global & Controle de Sincronização Self-Hosted (LGPD)
+model GovernanceSettings {
+  id                     String    @id @default("singleton")
+  syncEnabled            Boolean   @default(false) @map("sync_enabled")
+  syncHubUrl             String?   @map("sync_hub_url")
+  lgpdAnonymizeUsers     Boolean   @default(true) @map("lgpd_anonymize_users")
+  monthlyTokenLimit      Int       @default(1000000) @map("monthly_token_limit")
+  dailyCostLimitUsd      Float     @default(25.0) @map("daily_cost_limit_usd")
+  defaultSynthesisModel  String    @default("editorial-engine-v2") @map("default_synthesis_model")
+  defaultMracModel       String    @default("mrac-evaluator-v1") @map("default_mrac_model")
+  freeMonthlyExecutions  Int       @default(20) @map("free_monthly_executions")
+  cloudMonthlyExecutions Int       @default(500) @map("cloud_monthly_executions")
+  lastMecSyncAt          DateTime? @map("last_mec_sync_at")
+  lastMecSyncSummary     Json?     @map("last_mec_sync_summary")
+  blockedDomains         String[]  @default([]) @map("blocked_domains")
+  mracDefaultCriteria    Json      @map("mrac_default_criteria")
+  encryptedAiApiKey        String?   @map("encrypted_ai_api_key")
+  aiApiKeyHint             String?   @map("ai_api_key_hint")
+  aiApiUrl                 String?   @map("ai_api_url")
+  aiModel                  String?   @map("ai_model")
+  federationNodeId         String?   @map("federation_node_id")
+  encryptedFederationToken String?   @map("encrypted_federation_token")
+  lastFederationSyncAt     DateTime? @map("last_federation_sync_at")
+  lastFederationError      String?   @map("last_federation_error")
+  updatedAt                DateTime  @updatedAt @map("updated_at")
+
+  @@map("governance_settings")
+}
+
+/// Rede Federada Self-Hosted (Opt-in LGPD — apenas leitura ou metadados públicos)
+model FederatedInstance {
+  id               String    @id @default(cuid())
+  name             String
+  organizationName String    @map("organization_name")
+  baseUrl          String    @map("base_url")
+  platformVersion  String    @default("0.1.0") @map("platform_version")
+  tokenHash        String    @unique @map("token_hash")
+  syncMode         String    @default("READ_ONLY") @map("sync_mode")
+  status           String    @default("ACTIVE")
+  sharedUnitsCount Int       @default(0) @map("shared_units_count")
+  lastHeartbeatAt  DateTime? @map("last_heartbeat_at")
+  revokedReason    String?   @map("revoked_reason")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@map("federated_instances")
+}
+
+/// Solicitações de reivindicação de gestão institucional (Admin de Universidade / Docente)
+model UniversityClaimRequest {
+  id                 String        @id @default(cuid())
+  userId             String        @map("user_id")
+  organizationId     String        @map("organization_id")
+  institutionalEmail String        @map("institutional_email")
+  requestedRole      OrganizationRole @default(ADMIN) @map("requested_role")
+  documentationNote  String?       @map("documentation_note")
+  status             RequestStatus @default(PENDING)
+  reviewedById       String?       @map("reviewed_by_id")
+  reviewNotes        String?       @map("review_notes")
+  reviewedAt         DateTime?     @map("reviewed_at")
+  createdAt          DateTime      @default(now()) @map("created_at")
+
+  user         User         @relation("ClaimApplicant", fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  reviewedBy   User?        @relation("ClaimReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([organizationId])
+  @@map("university_claim_requests")
+}
+
+/// Registro de revogação/invalidação de códigos hash de certificados de horas complementares
+model RevokedCertificate {
+  id              String   @id @default(cuid())
+  certificateHash String   @unique @map("certificate_hash")
+  userId          String   @map("user_id")
+  reason          String
+  revokedById     String?  @map("revoked_by_id")
+  revokedAt       DateTime @default(now()) @map("revoked_at")
+
+  user      User  @relation("CertOwner", fields: [userId], references: [id], onDelete: Cascade)
+  revokedBy User? @relation("CertRevoker", fields: [revokedById], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@map("revoked_certificates")
+}
+
+/// Solicitações de novas fontes primárias / repositórios pelos criadores de motores
+model SourceRequest {
+  id               String    @id @default(cuid())
+  requestedById    String    @map("requested_by_id")
+  name             String
+  officialUrl      String    @map("official_url")
+  sourceType       String    @map("source_type")
+  justification    String
+  status           String    @default("pending")
+  reviewedById     String?   @map("reviewed_by_id")
+  reviewNotes      String?   @map("review_notes")
+  reviewedAt       DateTime? @map("reviewed_at")
+  approvedSourceId String?   @map("approved_source_id")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  requestedBy User  @relation("SourceRequester", fields: [requestedById], references: [id], onDelete: Cascade)
+  reviewedBy  User? @relation("SourceRequestReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([requestedById])
+  @@map("source_requests")
+}
+
+/// Versões auditáveis dos prompts especializados por etapa do pipeline editorial
+model PromptVersion {
+  id          String   @id @default(cuid())
+  engineId    String   @map("engine_id")
+  stage       String
+  version     String
+  content     String
+  isActive    Boolean  @default(true) @map("is_active")
+  createdById String?  @map("created_by_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  engine EditorialEngine @relation(fields: [engineId], references: [id], onDelete: Cascade)
+
+  @@index([engineId, stage])
+  @@map("prompt_versions")
+}
+
+/// Pautas coletadas pelos Workers do Motor Editorial (Kanban de 5 estágios)
+model Pauta {
+  id                 String    @id @default(cuid())
+  engineId           String    @map("engine_id")
+  runId              String?   @map("run_id")
+  isInitialTest      Boolean   @default(false) @map("is_initial_test")
+  sourceSlug         String    @map("source_slug")
+  sourceName         String    @map("source_name")
+  externalId         String    @map("external_id")
+  persistentId       String?   @map("persistent_id")
+  title              String
+  url                String
+  authors            String[]  @default([])
+  publishedAt        DateTime? @map("published_at")
+  abstractText       String?   @map("abstract_text")
+  language           String?
+  rawPayload         Json?     @map("raw_payload")
+  payloadHash        String?   @map("payload_hash")
+  /// sha256(normalized_doi | normalized_persistent_id | normalized_url | normalized_title) — dedup rígido por motor
+  sourceCanonicalHash String?  @map("source_canonical_hash")
+  stage              String    @default("COLLECTED")
+  verificationResult Json?     @map("verification_result")
+  mracScore          Float?    @map("mrac_score")
+  mracTier           String?   @map("mrac_tier")
+  mracBreakdown      Json?     @map("mrac_breakdown")
+  curriculumLinkType String?   @map("curriculum_link_type")
+  curriculumExcerpt  String?   @map("curriculum_excerpt")
+  studyUnitId        String?   @map("study_unit_id")
+  totalTokens        Int       @default(0) @map("total_tokens")
+  estimatedCostUsd   Float     @default(0) @map("estimated_cost_usd")
+  errorMessage       String?   @map("error_message")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  engine     EditorialEngine  @relation(fields: [engineId], references: [id], onDelete: Cascade)
+  studyUnit  StudyUnit?       @relation(fields: [studyUnitId], references: [id], onDelete: SetNull)
+  auditSteps PautaAuditStep[]
+
+  @@index([engineId, stage])
+  @@index([engineId, createdAt])
+  @@index([engineId, payloadHash])
+  @@index([engineId, stage, createdAt])
+  @@unique([engineId, sourceCanonicalHash], map: "pautas_engine_canonical_hash_key")
+  @@map("pautas")
+}
+
+/// Trilha de auditoria granular por Worker para o Raio-X da Pauta
+model PautaAuditStep {
+  id            String   @id @default(cuid())
+  pautaId       String   @map("pauta_id")
+  workerName    String   @map("worker_name")
+  stage         String
+  status        String   @default("COMPLETED")
+  promptType    String?  @map("prompt_type")
+  promptVersion String?  @map("prompt_version")
+  modelUsed     String?  @map("model_used")
+  latencyMs     Int      @default(0) @map("latency_ms")
+  tokensUsed    Int      @default(0) @map("tokens_used")
+  costUsd       Float    @default(0) @map("cost_usd")
+  summary       String?
+  details       Json?
+  runId         String?  @map("run_id")
+  startedAt     DateTime? @map("started_at")
+  finishedAt    DateTime? @map("finished_at")
+  durationMs    Int?     @map("duration_ms")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  pauta Pauta @relation(fields: [pautaId], references: [id], onDelete: Cascade)
+
+  @@index([pautaId, createdAt])
+  @@map("pauta_audit_steps")
+}
+
+/// Execução real de um motor (coleta manual ou agendada) — fonte de verdade da observabilidade ao vivo
+model EngineRun {
+  id                String    @id
+  engineId          String    @map("engine_id")
+  status            String    @default("running")
+  trigger           String    @default("manual")
+  currentWorker     Int       @default(1) @map("current_worker")
+  currentMessage    String?   @map("current_message")
+  topic             String?
+  queryUsed         String?   @map("query_used")
+  plannedCount      Int       @default(0) @map("planned_count")
+  collectedCount    Int       @default(0) @map("collected_count")
+  duplicatesSkipped Int       @default(0) @map("duplicates_skipped")
+  verifiedCount     Int       @default(0) @map("verified_count")
+  scoredCount       Int       @default(0) @map("scored_count")
+  retainedCount     Int       @default(0) @map("retained_count")
+  draftsCreated     Int       @default(0) @map("drafts_created")
+  pagesFetched      Int       @default(0) @map("pages_fetched")
+  warnings          Json      @default("[]")
+  events            Json      @default("[]")
+  error             String?
+  startedByUserId   String?   @map("started_by_user_id")
+  startedAt         DateTime  @default(now()) @map("started_at")
+  finishedAt        DateTime? @map("finished_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  engine EditorialEngine @relation(fields: [engineId], references: [id], onDelete: Cascade)
+
+  @@index([engineId, startedAt])
+  @@index([engineId, status])
+  @@map("engine_runs")
+}
